@@ -46,12 +46,35 @@ never counts:
 | action | command |
 |---|---|
 | image build (once) | `MSYS_NO_PATHCONV=1 docker build -t primebrick-decimal-rs:dev --target dev -f Dockerfile .` |
-| chain (fmt/clippy/test/deny/audit/arch-lint) | `MSYS_NO_PATHCONV=1 docker run --rm -v "D:/git/primebrick:/ws" -v primebrick-rs-cargo-registry:/usr/local/cargo/registry -v primebrick-rs-cargo-git:/usr/local/cargo/git -w /ws/primebrick-decimal-rs primebrick-decimal-rs:dev bash scripts/chain.sh` |
+| chain (fmt/clippy/test/deny/audit/arch-lint) | `MSYS_NO_PATHCONV=1 docker run --rm --network primebrick-decimal-test -e PBD_PG_CONNECTION="host=primebrick-decimal-pg user=postgres password=postgres dbname=postgres" -v "D:/git/primebrick:/ws" -v primebrick-rs-cargo-registry:/usr/local/cargo/registry -v primebrick-rs-cargo-git:/usr/local/cargo/git -w /ws/primebrick-decimal-rs primebrick-decimal-rs:dev bash scripts/chain.sh` |
 | gitflow audit | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` |
 
 The `/ws` parent mount is architectural: conformance testees live in the
 sibling `primebrick-v3-fabric-spec` repo — the chain reaches cross-repo
 exactly like the TS world reaches `primebrick-v3-sdk`.
+
+## Live PG parity harness (spec D2)
+
+`tests/pg_parity.rs` compares every operation byte-exact against a real
+PostgreSQL 18 — the database is the oracle, never frozen goldens. The tests
+are **fail-closed**: without `PBD_PG_CONNECTION` they FAIL with instructions,
+never skip silently — so the chain is RED by design whenever the oracle is
+unreachable. Division is the two-semantics world (user-ratified 2026-12-16):
+`DivisionSemantics::PostgreSql` matches the oracle byte-exact; the `div`
+exact default must be the same NUMBER scale-blind and never carry more scale
+than PG.
+
+Canonical throwaway oracle (any machine, identical in shape to CI):
+
+```bash
+docker network create primebrick-decimal-test 2>/dev/null
+docker run -d --name primebrick-decimal-pg --network primebrick-decimal-test \
+  -e POSTGRES_PASSWORD=postgres postgres:18
+```
+
+then run the chain with the network/env wiring of the table above. In CI the
+oracle is a `postgres:18.4` service container on localhost — same shape, no
+manual wiring.
 
 ## GitFlow
 
