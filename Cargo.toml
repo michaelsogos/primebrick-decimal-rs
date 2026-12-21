@@ -9,3 +9,14 @@ description = "exact base-10 decimal arithmetic for the Primebrick fabric — PG
 
 # Dependency admission per-slice (plan §8.3) — exact pins only, never ranges.
 [dependencies]
+# RS-W01 admission: num-bigint is the ONLY runtime dependency ever admissible
+# in this leaf crate — Rust has no builtin bigint and the representation is
+# `v × 10^-scale` on arbitrary-precision integers (plan §10.4).
+num-bigint = "=0.5.1"
+
+[dev-dependencies]
+# RS-W01 admission (test-only, never shipped): the live PG parity harness
+# drives the oracle through tokio-postgres — the same pinned pair the probes
+# validated on the real stack; dev-deps never propagate to consumers.
+tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread"] }
+tokio-postgres = "=0.7.19"

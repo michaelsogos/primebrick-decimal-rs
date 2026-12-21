@@ -8,6 +8,21 @@ on:
 jobs:
   chain:
     runs-on: ubuntu-latest
+
+    services:
+      # The live PG parity harness oracle (spec D2) — pinned, never floating.
+      postgres:
+        image: postgres:18.4
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -21,4 +36,8 @@ jobs:
           tool: cargo-deny@0.22.3,cargo-audit@0.23.0
 
       - name: Chain — fmt/clippy/test/deny/audit/arch-lint
+        env:
+          # the parity harness is fail-closed — without the oracle the chain
+          # is RED by design, never silently green
+          PBD_PG_CONNECTION: host=localhost port=5432 user=postgres password=postgres dbname=postgres
         run: bash scripts/chain.sh
