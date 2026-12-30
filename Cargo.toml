@@ -6,6 +6,7 @@ rust-version = "1.89"
 license = "MIT"
 repository = "https://github.com/michaelsogos/primebrick-decimal-rs"
 homepage = "https://docs.primebrick.dev"
+exclude = ["/AGENTS.md", "/Dockerfile", "/deny.toml", "/rust-toolchain.toml", "/scripts/"]
 description = "exact base-10 decimal arithmetic for the Primebrick fabric — PG numeric parity"
 
 # Dependency admission per-slice (plan §8.3) — exact pins only, never ranges.
