@@ -46,7 +46,7 @@ never counts:
 | action | command |
 |---|---|
 | image build (once) | `MSYS_NO_PATHCONV=1 docker build -t primebrick-decimal-rs:dev --target dev -f Dockerfile .` |
-| chain (fmt/clippy/test/deny/audit/arch-lint) | `MSYS_NO_PATHCONV=1 docker run --rm --network primebrick-decimal-test -e PBD_PG_CONNECTION="host=primebrick-decimal-pg user=postgres password=postgres dbname=postgres" -v "D:/git/primebrick:/ws" -v primebrick-rs-cargo-registry:/usr/local/cargo/registry -v primebrick-rs-cargo-git:/usr/local/cargo/git -w /ws/primebrick-decimal-rs primebrick-decimal-rs:dev bash scripts/chain.sh` |
+| chain (fmt/clippy/test/deny/audit/arch-lint) | `CHAIN_NETWORK=spec-decimal-net PBD_PG_CONNECTION="host=spec-decimal-pg user=postgres password=postgres dbname=postgres" bash scripts/chain-container.sh` — the governed wrapper (needs the spec-env oracle up: `dev-stack start spec-env`) |
 | gitflow audit | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` |
 
 The `/ws` parent mount is architectural: conformance testees live in the
@@ -64,17 +64,18 @@ unreachable. Division is the two-semantics world (user-ratified 2026-12-16):
 exact default must be the same NUMBER scale-blind and never carry more scale
 than PG.
 
-Canonical throwaway oracle (any machine, identical in shape to CI):
+Canonical oracle (any machine): the governed spec-env fixture, never a
+hand-run container — user directive 2026-12-31, measurement infrastructure
+lives and dies in the dev-stack `prime-bricks-specs` group:
 
 ```bash
-docker network create primebrick-decimal-test 2>/dev/null
-docker run -d --name primebrick-decimal-pg --network primebrick-decimal-test \
-  -e POSTGRES_PASSWORD=postgres postgres:18
+dev-stack start spec-env   # brings up spec-decimal-pg on spec-decimal-net
+CHAIN_NETWORK=spec-decimal-net PBD_PG_CONNECTION="host=spec-decimal-pg user=postgres password=postgres dbname=postgres"   bash scripts/chain-container.sh
+dev-stack stop spec-env    # the oracle dies by command, never by memory
 ```
 
-then run the chain with the network/env wiring of the table above. In CI the
-oracle is a `postgres:18.4` service container on localhost — same shape, no
-manual wiring.
+In CI the oracle is a `postgres:18.4` service container on localhost — same
+shape, no manual wiring.
 
 ## GitFlow
 
